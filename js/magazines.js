@@ -34,7 +34,7 @@ export function renderMagazines() {
   const { magazines } = state;
   const issues = magazines?.issues || [];
   if (!issues.length) {
-    magsBody.innerHTML = `<p class="hint">No magazine loans yet. They appear after the next daily run, or start one with “Run now” in the ☰ menu.</p>`;
+    magsBody.innerHTML = `<p class="hint">No magazine loans yet. They appear after the next scheduled run, or start one with “Run now” in the ☰ menu.</p>`;
     return;
   }
   // Issues are newest borrowed first, so names come out most recently borrowed first.

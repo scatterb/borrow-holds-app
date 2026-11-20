@@ -44,7 +44,7 @@ export async function putSettings() {
   let res, merged = false;
   try { res = await send(); }
   catch (e) {
-    // Someone (e.g. the daily run) changed the file meanwhile: apply our edits on top of the latest version.
+    // Someone (e.g. a scheduled run) changed the file meanwhile: apply our edits on top of the latest version.
     if (!/GitHub 409|GitHub 422/.test(e.message)) throw e;
     const latest = await getFile(SETTINGS_PATH), remote = parseSettings(latest?.text);
     state.settings = mergeSettings(state.base, state.settings, remote);

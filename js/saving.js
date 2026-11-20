@@ -57,6 +57,7 @@ export function pollRun(getRun) {
     try {
       tries++;
       const run = await getRun();
+      if (run) { state.lastRun = run; paintStatus(); }
       if (run?.status === "completed") {
         stopPolling();
         state.lastRun = run;
@@ -64,7 +65,9 @@ export function pollRun(getRun) {
         if (run.conclusion !== "success") notify(`The run finished with “${run.conclusion}”. Open GitHub Actions for details.`, true);
       } else if (tries > 40) {
         stopPolling();
-        notify("The run is taking long. Refresh later.");
+        notify(run && run.status !== "in_progress"
+          ? "The run hasn't started: it is waiting for the runner on the Raspberry Pi at home. Is the Pi online?"
+          : "The run is taking long. Refresh later.");
       }
     } catch (e) { stopPolling(); notify(e.message, true); }
   }, 8000);
@@ -87,7 +90,7 @@ export async function withBusy(fn) {
   finally { state.busy = false; buttons.forEach(b => b.disabled = false); }
 }
 document.getElementById("save").onclick = () => withBusy(async () => {
-  await save(); notify("Saved. The next daily run uses these settings.");
+  await save(); notify("Saved. The next scheduled run uses these settings.");
 });
 document.getElementById("save-run").onclick = () => withBusy(async () => { await save(); await runNow(); });
 document.getElementById("discard").onclick = () => {

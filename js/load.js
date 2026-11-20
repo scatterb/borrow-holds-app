@@ -55,7 +55,7 @@ async function fetchAll() {
     if (!report) {
       state.reportText = "";
       state.reportMeta = null;
-      app.innerHTML = toolbar() + `<p class="message">No status page yet. It appears after the next daily run, or start one with “Run now” in the ☰ menu.</p>`;
+      app.innerHTML = toolbar() + `<p class="message">No status page yet. It appears after the next scheduled run, or start one with “Run now” in the ☰ menu.</p>`;
       bindToolbar();
     } else renderReport(report.text);
     changed();

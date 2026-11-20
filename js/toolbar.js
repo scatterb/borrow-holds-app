@@ -1,5 +1,5 @@
 // Toolbar: last update / run status, Magazines button, ☰ menu, and notices below it
-import { TOKEN_WARN_DAYS } from "./config.js";
+import { QUEUED_WARN_MINUTES, STALE_REPORT_HOURS, TOKEN_WARN_DAYS } from "./config.js";
 import { daysFrom, parseIso, today, when } from "./dates.js";
 import { load } from "./load.js";
 import { openMagazines } from "./magazines.js";
@@ -9,13 +9,20 @@ import { app, state } from "./state.js";
 import { store } from "./store.js";
 import { escapeHtml } from "./util.js";
 
+// A run that hasn't started this long after it was created is waiting for the runner at home.
+export const waitingForRunner = run => run && ["queued", "waiting", "pending", "requested"].includes(run.status)
+  && Date.now() - Date.parse(run.created_at) > QUEUED_WARN_MINUTES * 60000;
+
 function statusHtml() {
   // One line for both the status page's age and the last run: they only differ when a run fails or is going on.
   const { reportMeta, lastRun } = state;
   let html = "";
   const updated = reportMeta && `Updated ${when(reportMeta.at)}`
     + (reportMeta.mode && reportMeta.mode !== "changes applied" ? ` · ${escapeHtml(reportMeta.mode)}` : "");
-  if (state.polling) html += `<span class="run running">${updated ? updated + " · " : ""}Run in progress…</span>`;
+  const stuck = waitingForRunner(lastRun);
+  if (stuck) html += `<a class="run failed" href="${escapeHtml(lastRun.html_url)}" target="_blank" rel="noopener"
+      title="The run is queued but no runner has picked it up">${updated ? updated + " · " : ""}Run waiting since ${when(lastRun.created_at)}: is the Pi online?</a>`;
+  else if (state.polling) html += `<span class="run running">${updated ? updated + " · " : ""}Run in progress…</span>`;
   else if (lastRun) {
     const done = lastRun.status === "completed", ok = lastRun.conclusion === "success";
     const label = !updated ? `Last run ${when(lastRun.created_at)}`
@@ -23,6 +30,10 @@ function statusHtml() {
     html += `<a class="run${done && !ok ? " failed" : ""}" href="${escapeHtml(lastRun.html_url)}" target="_blank" rel="noopener"
       title="Last run ${when(lastRun.created_at)}: ${done ? escapeHtml(lastRun.conclusion) : "running"}">${label} ${!done ? "…" : ok ? "✓" : "failed ✗"}</a>`;
   } else if (updated) html += `<span class="run">${updated}</span>`;
+  const hours = reportMeta && (Date.now() - reportMeta.at) / 3600000;
+  if (hours > STALE_REPORT_HOURS && !stuck)
+    html += `<span class="run failed" title="Runs are scheduled twice a day on the Raspberry Pi at home">No update in ${
+      hours < 48 ? Math.floor(hours) + " h" : Math.floor(hours / 24) + " days"}: is the Pi online?</span>`;
   const expires = store.get("tokenExpires");
   if (expires) {
     const days = daysFrom(today(), parseIso(expires));
