@@ -1,4 +1,4 @@
-// Controls added to the status page: Got it, stars, Done (returning) and pausing a format
+// Controls added to the status page: Got it, stars, ⚡ release now, Done (returning) and pausing a format
 import { addDays, fi, iso, parseIso, today } from "./dates.js";
 import { changed } from "./saving.js";
 import { app, state } from "./state.js";
@@ -50,6 +50,39 @@ export function enhance() {
         paint(); changed();
       };
       paint();
+      row.querySelector("td.title").prepend(btn);
+    }
+
+    // Release a reservation now (⚡), skipping the queue and whatever else is borrowed.
+    for (const row of card.querySelectorAll("tr.hold[data-key]")) {
+      const key = row.dataset.key;
+      if (!key || row.classList.contains("pickup-row") || /On the way/.test(row.querySelector("td.status")?.textContent)) continue;
+      const btn = document.createElement("button");
+      btn.className = "ctl-rush";
+      if (row.dataset.rush === "manual") {
+        // Activated in Finna: the next runs leave it alone; pausing it in Finna undoes that.
+        btn.classList.add("on");
+        btn.disabled = true;
+        btn.textContent = "⚡";
+        btn.title = "You activated it in Finna, so it stays active. Pause it in Finna to put it back in the queue.";
+      } else {
+        const badge = row.querySelector(".badge.rush");
+        const paint = () => {
+          const on = state.settings.rush.includes(key);
+          btn.classList.toggle("on", on);
+          btn.textContent = "⚡";
+          btn.setAttribute("aria-pressed", on);
+          btn.title = on ? "Released now: tap to put it back in the queue"
+                         : "Release now: skip the queue, whatever else in this format is borrowed";
+          if (badge) badge.style.display = on ? "" : "none";
+        };
+        btn.onclick = () => {
+          const i = state.settings.rush.indexOf(key);
+          i >= 0 ? state.settings.rush.splice(i, 1) : state.settings.rush.push(key);
+          paint(); changed();
+        };
+        paint();
+      }
       row.querySelector("td.title").prepend(btn);
     }
 
@@ -110,6 +143,7 @@ export function pruneSettings() {
   state.settings.returning = state.settings.returning.filter(id => loanIds.has(id));
   const flagged = new Set([...app.querySelectorAll("[data-new-copies]")].map(el => el.dataset.newCopies));
   state.settings.noticed = state.settings.noticed.filter(id => flagged.has(id));
+  state.settings.rush = state.settings.rush.filter(k => holdKeys.has(k));
   for (const cat of Object.keys(state.settings.priority)) {
     state.settings.priority[cat] = state.settings.priority[cat].filter(k => holdKeys.has(k));
     if (!state.settings.priority[cat].length) delete state.settings.priority[cat];

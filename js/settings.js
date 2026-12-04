@@ -1,7 +1,7 @@
 // settings.json: parsing, merging and describing unsaved edits
 import { state } from "./state.js";
 
-const defaultSettings = () => ({ priority: {}, returning: [], paused_until: {}, noticed: [] });
+const defaultSettings = () => ({ priority: {}, rush: [], returning: [], paused_until: {}, noticed: [] });
 export const parseSettings = text => Object.assign(defaultSettings(), text ? JSON.parse(text) : {});
 export const clone = o => JSON.parse(JSON.stringify(o));
 const keysOf = (...objs) => new Set(objs.flatMap(o => Object.keys(o || {})));
@@ -15,6 +15,7 @@ export function mergeSettings(from, to, onto) {
   };
   out.returning = mergeList(from.returning, to.returning, onto.returning);
   out.noticed = mergeList(from.noticed, to.noticed, onto.noticed);
+  out.rush = mergeList(from.rush, to.rush, onto.rush);
   for (const cat of keysOf(from.priority, to.priority, onto.priority)) {
     const list = mergeList(from.priority[cat], to.priority[cat], onto.priority[cat]);
     list.length ? out.priority[cat] = list : delete out.priority[cat];
@@ -41,11 +42,12 @@ export function changeSummary() {
   }
   const [returning, notReturning] = diff(base.returning, settings.returning);
   const [noticed, unnoticed] = diff(base.noticed, settings.noticed);
+  const [rushed, unrushed] = diff(base.rush, settings.rush);
   for (const cat of keysOf(base.paused_until, settings.paused_until)) {
     const until = settings.paused_until[cat];
     if (until !== base.paused_until[cat]) until ? paused++ : unpaused++;
   }
-  return [[starred, "starred"], [unstarred, "unstarred"], [returning, "returning"], [notReturning, "not returning"],
+  return [[rushed, "released now"], [unrushed, "back in the queue"], [starred, "starred"], [unstarred, "unstarred"], [returning, "returning"], [notReturning, "not returning"],
           [noticed, "noticed"], [unnoticed, "not noticed"],
           [paused, paused === 1 ? "pause" : "pauses"], [unpaused, unpaused === 1 ? "pause removed" : "pauses removed"]]
     .filter(([n]) => n).map(([n, text]) => `${n} ${text}`);

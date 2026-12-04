@@ -11,6 +11,9 @@ Published with GitHub Pages (Settings → Pages → Deploy from branch → main 
 
 - Star reservations, mark loans as returning and pause a format; the save bar lists
   the pending changes and can save, save & run, or discard them.
+- **⚡** releases a reservation now: it skips the queue, whatever else in that format is
+  borrowed, and the rest of the queue then waits for it. A reservation you activated
+  yourself in Finna shows a lit ⚡ too and is left active (pause it in Finna to undo).
 - A reservation the library had only ordered is flagged **New in circulation** once it has
   copies (green badge and a box on top), so you can star it. **Got it** dismisses the flag;
   otherwise it goes away after 14 days or when the item is on its way.
@@ -41,7 +44,7 @@ Plain HTML, CSS and native ES modules: no build step, GitHub Pages serves the fi
 - `js/state.js`: state shared by the modules, kept in one `state` object.
 - `js/github.js`: GitHub API calls; `js/settings.js`: parsing and merging `settings.json`.
 - `js/load.js`: loads everything, showing the saved copy first.
-- `js/report.js`: shows the status page; `js/controls.js`: the stars, Done, Got it and pause controls on it.
+- `js/report.js`: shows the status page; `js/controls.js`: the stars, ⚡, Done, Got it and pause controls on it.
 - `js/saving.js`: save bar, draft, saving, running the workflow and following the run.
 - `js/setup.js`, `js/toolbar.js`, `js/magazines.js`: the setup view, toolbar and magazine search.
 - `js/config.js`, `js/store.js`, `js/dates.js`, `js/util.js`: constants and small helpers.
